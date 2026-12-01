@@ -16,16 +16,53 @@ public class PlayerStamina : MonoBehaviour
     private float regenTimer;
     private bool exhausted;
 
+    public float CurrentStamina => currentStamina;
+    public float MaxStamina => maxStamina;
+    public float StaminaNormalized => maxStamina > 0f ? currentStamina / maxStamina : 1f;
+    public bool IsExhausted => exhausted;
+
+    private void Awake()
+    {
+        if (player == null)
+        {
+            player = GetComponent<PlayerController>();
+        }
+
+        if (staminaBar == null)
+        {
+            GameObject barObj = GameObject.Find("StaminaBar");
+            if (barObj != null)
+            {
+                staminaBar = barObj.GetComponent<Slider>();
+            }
+        }
+    }
+
     private void Start()
     {
         currentStamina = maxStamina;
-        staminaBar.minValue = 0f;
-        staminaBar.maxValue = maxStamina;
-        staminaBar.value = currentStamina;
+
+        if (player == null)
+        {
+            Debug.LogError("PlayerStamina: PlayerController reference is missing!", this);
+        }
+
+        if (staminaBar != null)
+        {
+            staminaBar.minValue = 0f;
+            staminaBar.maxValue = maxStamina;
+            staminaBar.value = currentStamina;
+        }
+        else
+        {
+            Debug.LogWarning("PlayerStamina: staminaBar Slider is not assigned.", this);
+        }
     }
 
     private void Update()
     {
+        if (player == null) return;
+
         if (player.IsSprinting)
         {
             currentStamina -= drainRate * Time.deltaTime;
@@ -54,6 +91,32 @@ public class PlayerStamina : MonoBehaviour
         }
 
         player.CanSprint = !exhausted;
-        staminaBar.value = currentStamina;
+
+        if (staminaBar != null)
+        {
+            staminaBar.value = currentStamina;
+        }
+    }
+
+    public bool TryConsume(float amount)
+    {
+        if (exhausted || currentStamina < amount)
+        {
+            return false;
+        }
+
+        currentStamina = Mathf.Max(0f, currentStamina - amount);
+        regenTimer = regenDelay;
+        if (currentStamina <= 0f)
+        {
+            exhausted = true;
+        }
+
+        if (staminaBar != null)
+        {
+            staminaBar.value = currentStamina;
+        }
+
+        return true;
     }
 }
